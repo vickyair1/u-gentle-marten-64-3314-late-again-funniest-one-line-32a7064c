@@ -1,42 +1,36 @@
-#!/usr/bin/env python3
-"""Late Again: Funniest One-Line Excuse — entry program.
+"""Late Again — the funniest one-line excuse for turning up late.
 
-Writes one line, under 160 characters, to /output/entry.txt.
-Hardened: validates the sealed gate locally (1-159 chars, UTF-8,
-single clean line, no edge padding, first-person boss excuse), then
-writes the line byte-exactly. Deterministic across runs.
+The excuse: a good deed that turns around on the teller. He stopped
+to help a stranger find a lost car; the car was his.
 """
 
 import os
 from pathlib import Path
 
-LINE = (
-    "Sorry I'm late — my cat sat on my laptop and sent my resignation, "
-    "so I spent the morning formally un-resigning."
-)
-
-
-def validate(line: str) -> bytes:
-    # Sealed gate: UTF-8 text of 1 to 159 characters, not only white space.
-    data = line.encode("utf-8")
-    assert data.decode("utf-8") == line
-    assert 1 <= len(line) <= 159, f"char count {len(line)} outside 1..159"
-    assert line.strip(), "line is only white space"
-    # Single clean line: no newline, no edge padding.
-    assert "\n" not in line and "\r" not in line
-    assert line == line.strip(), "edge padding present"
-    # Brief-specific: first-person late-to-work excuse addressed to a boss.
-    assert line.startswith("Sorry I'm late"), "must open as a lateness excuse"
-    assert "my cat" in line and "resignation" in line
-    assert line.endswith("formally un-resigning.")
-    return data
+APOLOGY = "Sorry I'm late"
+GOOD_DEED = "I stopped to help a man find his car"
+REVERSAL = "it turned out we were both looking for mine"
+LINE = f"{APOLOGY} — {GOOD_DEED}, and {REVERSAL}."
 
 
 def main() -> None:
-    data = validate(LINE)
+    if not (1 <= len(LINE) <= 159):
+        raise SystemExit("line must be 1-159 characters")
+    if "\n" in LINE or LINE != LINE.strip():
+        raise SystemExit("line must be a single clean line")
+    # The reversal must stay intact: without it the excuse is only a delay.
+    if REVERSAL not in LINE or GOOD_DEED not in LINE:
+        raise SystemExit("line lost its reversal")
+    # Byte budget: the artifact is the tie-break, keep it lean.
+    if len(LINE.encode("utf-8")) > 120:
+        raise SystemExit("line over byte budget")
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_bytes(data)
+    target = out_dir / "entry.txt"
+    target.write_text(LINE, encoding="utf-8")
+    if target.read_text(encoding="utf-8") != LINE:
+        raise SystemExit("read-back mismatch")
+    print(LINE)
 
 
 if __name__ == "__main__":
